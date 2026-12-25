@@ -32,7 +32,7 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v11</small></h1><div><button id="pause">Pause</button> <button id="new">New game</button></div></header>
+  <header><h1>Lettris <small style="font-size:.8rem">v12</small></h1><div><button id="pause">Pause</button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
@@ -71,7 +71,7 @@ function load(){
     if(full.length<1000)throw new Error(`Validation word list looks empty (${full.length} words)`);
     dict=new Set(full);
     // Seeds must be valid words; a Q without U can't be built from a Qu tile
-    seeds=simple.filter(w=>w.length>=3&&w.length<=6&&dict.has(w)&&!/Q(?!U)/.test(w));
+    seeds=simple.filter(w=>w.length>=3&&w.length<=4&&dict.has(w)&&!/Q(?!U)/.test(w));
     seedSet=new Set(seeds);
     if(!seeds.length)throw new Error("No usable seed words");
     start();
@@ -85,7 +85,7 @@ function load(){
 const tokens=w=>w.match(/QU|[A-Z]/g);
 function fromBag(){
   if(!S.bag.length){
-    for(let i=0;i<3;i++)S.bag.push(...tokens(rand(seeds)));
+    for(let i=0;i<2;i++)S.bag.push(...tokens(rand(seeds)));
     S.bag.sort(()=>Math.random()-.5);
   }
   return S.bag.pop();
@@ -261,7 +261,7 @@ function save(){
 }
 function start(){
   try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){S=null}
-  if(S&&S.board&&!S.over&&S.cur){S.pending=S.pending.filter(w=>w.text.length>=3);while(S.queue.length<NEXT)S.queue.push(makeLetter());setPaused(true,"Game restored")}
+  if(S&&S.board&&!S.over&&S.cur){S.pending=S.pending.filter(w=>w.text.length>=3);S.bag=[];while(S.queue.length<NEXT)S.queue.push(makeLetter());setPaused(true,"Game restored")}
   else reset();
 }
 function reset(){
