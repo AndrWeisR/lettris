@@ -22,6 +22,7 @@ h1{margin:0;font-size:1.6rem}
 .mini{width:30px;height:32px;font-size:1.2rem}
 .pending{outline:3px solid var(--hot);outline-offset:-3px}
 .gone{background:var(--hot)}
+.fresh{background:#fff200;outline:3px solid #ff3d00;outline-offset:-3px}
 #msg{min-height:1.4em;text-align:center;font-weight:700}
 #overlay{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px;text-align:center;background:#0b1a1fe6;color:#fff;border-radius:8px}
 button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;border-radius:6px;background:var(--wood);color:#2b1c0b;box-shadow:0 3px 0 var(--edge);cursor:pointer;touch-action:manipulation}
@@ -31,7 +32,7 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Letterfall <small style="font-size:.8rem">v9</small></h1><div><button id="pause">Pause</button> <button id="new">New game</button></div></header>
+  <header><h1>Letterfall <small style="font-size:.8rem">v10</small></h1><div><button id="pause">Pause</button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
@@ -213,6 +214,15 @@ async function land(){
   for(let i=0;i<due.length;){
     if(next.some(w=>w.ids.some(t=>due[i].ids.includes(t)))){next.push(...due.splice(i,1));i=0}else i++;
   }
+  // Flash any new word that joins letters which were already highlighted
+  const old=new Set(S.pending.flatMap(w=>w.ids)),key=w=>w.d+w.ids.join();
+  const had=new Set(S.pending.map(key));
+  const joined=next.filter(w=>!had.has(key(w))&&w.ids.some(i=>old.has(i)));
+  if(joined.length){
+    render(null,new Set(joined.flatMap(w=>w.ids)));
+    await new Promise(r=>setTimeout(r,600));
+    if(g!==gen)return;
+  }
   S.pending=next;
   if(due.length){
     const moved=await clearWords(due,1);
@@ -285,12 +295,12 @@ const cells=[...Array(W*H)].map((_,i)=>{
   $("board").append(d);
   return d;
 });
-function render(gone){
+function render(gone,fresh){
   const waiting=new Set(S.pending.flatMap(w=>w.ids));
   cells.forEach((el,i)=>{
     const x=i%W,y=i/W|0,c=S.cur;
     const t=c&&c.x===x&&c.y===y?c:S.board[y][x];
-    el.className="c"+(t?" t":"")+(t&&waiting.has(t.id)?" pending":"")+(t&&gone&&gone.has(t.id)?" gone":"");
+    el.className="c"+(t?" t":"")+(t&&waiting.has(t.id)?" pending":"")+(t&&gone&&gone.has(t.id)?" gone":"")+(t&&fresh&&fresh.has(t.id)?" fresh":"");
     el.textContent=t?label(t.l):"";
   });
   $("next").innerHTML="Next "+S.queue.map(l=>`<div class="c t mini">${label(l)}</div>`).join("");
