@@ -22,6 +22,9 @@ h1{margin:0;font-size:1.6rem}
 .mini{width:30px;height:32px;font-size:1.2rem}
 .pending{outline:3px solid var(--hot);outline-offset:-3px}
 .gone{background:var(--hot)}
+.sel{background:#8fd3ff;outline:3px solid #0568a8;outline-offset:-3px}
+#controls button:disabled{opacity:.4;cursor:default}
+#mid{min-height:58px;font-size:1.5rem}
 .fresh{background:#fff200;outline:3px solid #ff3d00;outline-offset:-3px}
 #msg{min-height:1.4em;text-align:center;font-weight:700}
 #overlay{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px;text-align:center;background:#0b1a1fe6;color:#fff;border-radius:8px}
@@ -32,12 +35,12 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v12</small></h1><div><button id="pause">Pause</button> <button id="new">New game</button></div></header>
-  <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
+  <header><h1>Lettris <small style="font-size:.8rem">v13</small></h1><div><button id="new">New game</button></div></header>
+  <div id="info"><span>Score <b id="score">0</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
   <div id="msg" aria-live="polite"></div>
-  <div id="controls"><button data-a="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(0deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button><button data-a="drop" aria-label="Drop"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(-90deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button><button data-a="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(180deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button></div>
+  <div id="controls"><button data-a="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(0deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button><button id="mid" data-a="drop" aria-label="Drop"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(-90deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button><button data-a="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(180deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button></div>
 </main>
 <script>
 "use strict";
@@ -46,12 +49,11 @@ const FILES={seed:"simple_words_10.txt",full:"CSW24.txt"};
 const VAL={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,QU:11,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
 const ALPHA=Object.keys(VAL),VOWELS="AEIOU";
 const $=id=>document.getElementById(id);
-let dict,seeds,seedSet,S,busy=false,paused=true,gen=0,timer=0,high=0;
+let dict,seeds,seedSet,S,busy=false,sel=null,gen=0,high=0;
 try{high=+localStorage.getItem(BEST)||0}catch(e){}
 
 const rand=a=>a[Math.random()*a.length|0];
 const label=l=>l==="QU"?"Qu":l;
-const level=()=>1+Math.floor(S.landed/20);
 
 /* ---------- word lists ---------- */
 function parse(text){
@@ -106,8 +108,7 @@ function helpful(){
   return found.length?rand(found):null;
 }
 function makeLetter(){
-  const help=Math.max(.08,.3-.02*(level()-1));
-  let l=(Math.random()<help&&helpful())||fromBag();
+  let l=(Math.random()<.3&&helpful())||fromBag();
   const recent=S.recent.slice(-4);
   const v=recent.filter(c=>VOWELS.includes(c)).length;
   if(recent.length===4&&v===0&&!VOWELS.includes(l))l=rand("AEIOU".split(""));
@@ -190,6 +191,7 @@ async function spawn(){
     if(!await chain(moved,2))return;
   }
   if(!openCols().length){S.over=true;S.cur=null;return}
+  sel=null;
   S.cur={x:rand(openCols()),y:0,l:S.queue.shift()};
   S.queue.push(makeLetter());
 }
@@ -230,30 +232,55 @@ async function land(){
     // re-read waiting tiles, as a chain may have broken a word and left a shorter one
     S.pending=maximal(findWords(new Set(S.pending.flatMap(w=>w.ids)),dict));
   }
+  // The player may now swap two tiles, or press Next
+  busy=false;sel=null;
+  save();render();
+}
+/* left or right along the top row, skipping over full columns */
+function move(dx){
+  if(!aiming())return;
+  for(let x=S.cur.x+dx;x>=0&&x<W;x+=dx)
+    if(!S.board[0][x]){S.cur.x=x;render();save();return}
+}
+function drop(){
+  if(!aiming())return;
+  while(S.cur.y+1<H&&!S.board[S.cur.y+1][S.cur.x])S.cur.y++;
+  land();
+}
+const ready=()=>S&&!busy&&!S.over;
+const aiming=()=>ready()&&!!S.cur;
+async function nextTile(){
+  if(!ready()||S.cur)return;
+  busy=true;sel=null;
+  const g=gen;
   await spawn();
   if(g!==gen)return;
   busy=false;
-  save();render();schedule();
+  save();render();
 }
-function move(dx){
-  if(!live())return;
-  const nx=S.cur.x+dx;
-  if(nx>=0&&nx<W&&!S.board[S.cur.y][nx]){S.cur.x=nx;render();save()}
-}
-const canFall=()=>S.cur.y+1<H&&!S.board[S.cur.y+1][S.cur.x];
-function down(){
-  if(!live())return;
-  if(canFall()){S.cur.y++;render();save();schedule()}else{clearTimeout(timer);land()}
-}
-function drop(){
-  if(!live())return;
-  while(canFall())S.cur.y++;
-  clearTimeout(timer);land();
-}
-const live=()=>S&&S.cur&&!busy&&!paused&&!S.over;
-function schedule(){
-  clearTimeout(timer);
-  if(live())timer=setTimeout(down,Math.max(250,900-60*(level()-1)));
+/* swap phase: tap one tile, then a neighbour */
+async function tap(x,y){
+  if(!ready())return;
+  if(S.cur){move(Math.sign(x-S.cur.x));return}
+  if(!S.board[y][x])return;
+  if(!sel||Math.abs(sel.x-x)+Math.abs(sel.y-y)!==1){
+    sel=sel&&sel.x===x&&sel.y===y?null:{x,y};
+    render();return;
+  }
+  const a=S.board[sel.y][sel.x],b=S.board[y][x],g=gen;
+  S.board[sel.y][sel.x]=b;S.board[y][x]=a;
+  busy=true;sel=null;
+  // Re-read the highlighted tiles and the two swapped ones: swaps can make or break words
+  const key=w=>w.d+w.text+w.ids.join(),had=new Set(S.pending.map(key));
+  S.pending=maximal(findWords(new Set([...S.pending.flatMap(w=>w.ids),a.id,b.id]),dict));
+  const made=S.pending.filter(w=>!had.has(key(w)));
+  render(null,new Set(made.flatMap(w=>w.ids)));
+  await new Promise(r=>setTimeout(r,600));
+  if(g!==gen)return;
+  await spawn();
+  if(g!==gen)return;
+  busy=false;
+  save();render();
 }
 function save(){
   if(!S||busy)return;
@@ -261,22 +288,18 @@ function save(){
 }
 function start(){
   try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){S=null}
-  if(S&&S.board&&!S.over&&S.cur){S.pending=S.pending.filter(w=>w.text.length>=3);S.bag=[];while(S.queue.length<NEXT)S.queue.push(makeLetter());setPaused(true,"Game restored")}
-  else reset();
+  if(S&&S.board&&!S.over){
+    S.pending=S.pending.filter(w=>w.text.length>=3);
+    while(S.queue.length<NEXT)S.queue.push(makeLetter());
+    render();
+  }else reset();
 }
 function reset(){
-  gen++;clearTimeout(timer);busy=false;
+  gen++;busy=false;sel=null;
   newState();
   S.cur={x:rand(openCols()),y:0,l:S.queue.shift()};S.queue.push(makeLetter());
   $("msg").textContent="";
-  save();setPaused(false);
-}
-function setPaused(p,title){
-  paused=p;
-  render();
-  if(p){show(title||"Paused","Resume",()=>setPaused(false))}
-  else schedule();
-  save();
+  save();render();
 }
 
 /* ---------- display ---------- */
@@ -291,7 +314,7 @@ function show(text,btn,fn){
 }
 const cells=[...Array(W*H)].map((_,i)=>{
   const d=document.createElement("div");
-  d.onclick=()=>{if(live())move(Math.sign(i%W-S.cur.x))};
+  d.onclick=()=>tap(i%W,i/W|0);
   $("board").append(d);
   return d;
 });
@@ -300,31 +323,32 @@ function render(gone,fresh){
   cells.forEach((el,i)=>{
     const x=i%W,y=i/W|0,c=S.cur;
     const t=c&&c.x===x&&c.y===y?c:S.board[y][x];
-    el.className="c"+(t?" t":"")+(t&&waiting.has(t.id)?" pending":"")+(t&&gone&&gone.has(t.id)?" gone":"")+(t&&fresh&&fresh.has(t.id)?" fresh":"");
+    el.className="c"+(t?" t":"")+(t&&waiting.has(t.id)?" pending":"")+(t&&gone&&gone.has(t.id)?" gone":"")+(t&&fresh&&fresh.has(t.id)?" fresh":"")+(sel&&sel.x===x&&sel.y===y?" sel":"");
     el.textContent=t?label(t.l):"";
   });
   $("next").innerHTML="Next "+S.queue.map(l=>`<div class="c t mini">${label(l)}</div>`).join("");
   $("score").textContent=S.score;
-  $("level").textContent=level();
   $("high").textContent=high;
+  const swapping=!S.cur&&!S.over;
+  $("mid").innerHTML=swapping?"Next":dropIcon;
+  $("mid").setAttribute("aria-label",swapping?"Next":"Drop");
+  document.querySelectorAll('[data-a="left"],[data-a="right"]').forEach(b=>b.disabled=!S.cur);
   if(S.over)show(`Game over. You scored ${S.score}.`,"Play again",reset);
-  else if(!paused)$("overlay").style.display="none";
+  else $("overlay").style.display="none";
 }
 
-const actions={left:()=>move(-1),right:()=>move(1),down,drop};
+const dropIcon=$("mid").innerHTML;
+const actions={left:()=>move(-1),right:()=>move(1),drop:()=>S&&S.cur?drop():nextTile()};
 document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{actions[b.dataset.a]();b.blur()});
 document.addEventListener("keydown",e=>{
-  const a={ArrowLeft:"left",ArrowRight:"right",ArrowDown:"down"," ":"drop"}[e.key];
-  if(a){e.preventDefault();if(!(e.repeat&&a==="drop"))actions[a]()}
-  else if(e.key.toLowerCase()==="p")$("pause").click();
+  const a={ArrowLeft:"left",ArrowRight:"right",ArrowDown:"drop"," ":"drop"}[e.key];
+  if(a){e.preventDefault();if(!e.repeat)actions[a]()}
 });
-$("pause").onclick=()=>{$("pause").blur();if(S&&!S.over)setPaused(!paused)};
 $("new").onclick=()=>{
   $("new").blur();
   if(!S)return;
   if(S.over||confirm("Start a new game? The current one will be lost."))reset();
 };
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&S&&!S.over&&!paused)setPaused(true)});
 addEventListener("pagehide",save);
 load();
 </script>
