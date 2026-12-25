@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Letterfall</title>
+<title>Lettris</title>
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#dfe5e3;--ink:#17282e;--tray:#27434c;--cell:#2f505a;--wood:#efd7a8;--edge:#a97c46;--hot:#ffb000;color-scheme:light}
@@ -32,7 +32,7 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Letterfall <small style="font-size:.8rem">v10</small></h1><div><button id="pause">Pause</button> <button id="new">New game</button></div></header>
+  <header><h1>Lettris <small style="font-size:.8rem">v11</small></h1><div><button id="pause">Pause</button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
@@ -55,7 +55,7 @@ const level=()=>1+Math.floor(S.landed/20);
 
 /* ---------- word lists ---------- */
 function parse(text){
-  return text.split(/\r?\n/).map(l=>l.trim().split(/[\s,]+/)[0].toUpperCase()).filter(w=>/^[A-Z]{2,16}$/.test(w));
+  return text.split(/\r?\n/).map(l=>l.trim().split(/[\s,]+/)[0].toUpperCase()).filter(w=>/^[A-Z]{3,16}$/.test(w));
 }
 function loadWordList(fileName){
   return fetch(fileName).then(r=>{
@@ -261,7 +261,7 @@ function save(){
 }
 function start(){
   try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){S=null}
-  if(S&&S.board&&!S.over&&S.cur){while(S.queue.length<NEXT)S.queue.push(makeLetter());setPaused(true,"Game restored")}
+  if(S&&S.board&&!S.over&&S.cur){S.pending=S.pending.filter(w=>w.text.length>=3);while(S.queue.length<NEXT)S.queue.push(makeLetter());setPaused(true,"Game restored")}
   else reset();
 }
 function reset(){
