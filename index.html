@@ -45,7 +45,7 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v38</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
+  <header><h1>Lettris <small style="font-size:.8rem">v39</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
@@ -64,26 +64,21 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 <script>
 "use strict";
 const W=8,H=12,NEXT=5,SAVE="letterfall-state",BEST="letterfall-high";
-const FILES={seed:"simple_words_10.txt",full:"CSW24_with_defs.csv"};
+const WORD_FILE="CSW24_with_defs.csv";
 const VAL={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,QU:11,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
 const ALPHA=Object.keys(VAL),VOWELS="AEIOU";
 const $=id=>document.getElementById(id);
-let dict,seeds,seedSet,S,busy=false,sel=null,gen=0,high=0;
+let dict,S,busy=false,sel=null,gen=0,high=0;
 try{high=+localStorage.getItem(BEST)||0}catch(e){}
 
 /* difficulty: a new level every 30 drops */
 const level=()=>1+Math.floor(S.landed/30);
-const helpChance=()=>Math.max(.05,.30-.04*(level()-1));           // 30% falling to 5%
-const mixSize=()=>Math.min(6,3+Math.floor((level()-1)/2));        // seed words per mix: 3 up to 6
 const preview=()=>level()>=11?1:Math.max(2,NEXT-Math.floor((level()-1)/3)); // next letters: 5 down to 2, then 1 from level 11
 const width=()=>S.board[0].length;
 const rand=a=>a[Math.random()*a.length|0];
 const label=l=>l==="QU"?"Qu":l;
 
-/* ---------- word lists ---------- */
-function parse(text){
-  return text.split(/\r?\n/).map(l=>l.trim().split(/[\s,]+/)[0].toUpperCase()).filter(w=>/^[A-Z]{3,16}$/.test(w));
-}
+/* ---------- word list ---------- */
 const meanings=new Map();
 /* lines look like "WORD","definition", with any quote inside a field doubled */
 function parseDefs(text){
@@ -93,44 +88,21 @@ function parseDefs(text){
   }
   return [...meanings.keys()];
 }
-function loadWordList(fileName){
-  return fetch(fileName).then(r=>{
-    if(!r.ok)throw new Error(`HTTP ${r.status} for ${fileName}`);
-    return r.text();
-  });
-}
 function load(){
-  show("Loading word lists…");
-  Promise.all([loadWordList(FILES.seed),loadWordList(FILES.full)]).then(([seedText,fullText])=>{
-    const simple=parse(seedText),full=parseDefs(fullText);
-    if(simple.length<1000)throw new Error(`Seed word list looks empty (${simple.length} words)`);
-    if(full.length<1000)throw new Error(`Validation word list looks empty (${full.length} words)`);
-    dict=new Set(full);
-    // Seeds must be valid words; a Q without U can't be built from a Qu tile
-    seeds=simple.filter(w=>w.length>=3&&w.length<=5&&dict.has(w)&&!/Q(?!U)/.test(w));
-    seedSet=new Set(seeds);
-    if(!seeds.length)throw new Error("No usable seed words");
+  show("Loading word list…");
+  fetch(WORD_FILE).then(r=>{
+    if(!r.ok)throw new Error(`HTTP ${r.status} for ${WORD_FILE}`);
+    return r.text();
+  }).then(text=>{
+    const words=parseDefs(text);
+    if(words.length<1000)throw new Error(`Word list looks empty (${words.length} words)`);
+    dict=new Set(words);
     start();
   }).catch(e=>{
     console.error(e);
-    show("Could not load the word lists. "+(e.message||e));
+    show("Could not load the word list. "+(e.message||e));
   });
 }
-
-/* definitions come straight from the word list */
-function define(word){
-  $("defword").textContent=word;
-  $("deftext").textContent=meanings.get(word)||"No definition in the word list.";
-  $("def").hidden=false;
-  $("defclose").focus();
-}
-const closeDef=()=>{$("def").hidden=true};
-$("defclose").onclick=closeDef;
-$("def").onclick=e=>{if(e.target===$("def"))closeDef()};
-$("msg").onclick=e=>{
-  const a=e.target.closest("a");
-  if(a){e.preventDefault();define(a.dataset.word)}
-};
 
 /* ---------- fit to screen ---------- */
 /* measure everything except the grid rows, then share out the remaining height */
@@ -175,32 +147,7 @@ $("helpnext").onclick=()=>step===STEPS.length-1?closeHelp():showStep(step+1);
 $("help").onclick=e=>{if(e.target===$("help"))closeHelp()};
 
 /* ---------- letters ---------- */
-const tokens=w=>w.match(/QU|[A-Z]/g);
-function fromBag(){
-  if(!S.bag.length){
-    for(let i=0;i<mixSize();i++)S.bag.push(...tokens(rand(seeds)));
-    S.bag.sort(()=>Math.random()-.5);
-  }
-  return S.bag.pop();
-}
-/* letters that would complete a seed word somewhere on the current board */
-function helpful(){
-  const found=[];
-  for(let x=0;x<width();x++){
-    let y=H-1;
-    while(y>=0&&S.board[y][x])y--;
-    if(y<0)continue;
-    for(const l of ALPHA){
-      S.board[y][x]={id:-1,l};
-      if(findWords(new Set([-1]),seedSet).length)found.push(l);
-      S.board[y][x]=null;
-    }
-  }
-  return found.length?rand(found):null;
-}
-/* "value": random letters, each weighted by 1 / tile value.
-   "seed": the earlier method (seed words plus helpful letters). Change this to revert. */
-const LETTER_MODE="value";
+/* random letters, each weighted by 1 / tile value */
 const WEIGHT_TOTAL=ALPHA.reduce((n,l)=>n+1/VAL[l],0);
 function byValue(){
   let r=Math.random()*WEIGHT_TOTAL;
@@ -208,7 +155,7 @@ function byValue(){
   return "E";
 }
 function makeLetter(){
-  let l=LETTER_MODE==="value"?byValue():(Math.random()<helpChance()&&helpful())||fromBag();
+  let l=byValue();
   const recent=S.recent.slice(-4);
   const v=recent.filter(c=>VOWELS.includes(c)).length;
   if(recent.length===4&&v===0&&!VOWELS.includes(l))l=rand("AEIOU".split(""));
@@ -280,7 +227,7 @@ async function clearWords(words,mult){
 
 /* ---------- game flow ---------- */
 function newState(){
-  S={board:[...Array(H)].map(()=>Array(W).fill(null)),queue:[],bag:[],recent:[],pending:[],cur:null,score:0,landed:0,id:1,over:false};
+  S={board:[...Array(H)].map(()=>Array(W).fill(null)),queue:[],recent:[],pending:[],cur:null,score:0,landed:0,id:1,over:false};
   for(let i=0;i<NEXT;i++)S.queue.push(makeLetter());
 }
 /* the open column nearest the middle */
