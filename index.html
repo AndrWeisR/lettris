@@ -10,13 +10,13 @@
 @media (prefers-color-scheme:dark){:root{--bg:#101b1f;--ink:#e4ece9;--tray:#1d333a;--cell:#264049;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zilla Slab",Georgia,serif;display:flex;justify-content:center;padding:8px}
-main{--s:min(calc((100vw - 40px)/8),calc((100vh - 230px)/12),52px);width:calc(var(--s)*8 + 28px);min-width:280px}
+main{--s:min(calc((100vw - 40px)/8),calc((100vh - 250px)/12),52px);width:calc(var(--s)*8 + 28px);min-width:280px}
 header,#info,#next,#controls{display:flex;justify-content:space-between;align-items:center;gap:6px}
 h1{margin:0;font-size:1.6rem}
 #info{margin:4px 0;font-size:1.05rem}
 #next{justify-content:flex-start;height:34px}
 #wrap{position:relative;margin:6px 0}
-#board{display:grid;grid-template-columns:repeat(8,var(--s));grid-auto-rows:var(--s);gap:2px;background:var(--tray);padding:7px;border-radius:8px;justify-content:center}
+#board{display:grid;grid-auto-rows:var(--s);gap:2px;background:var(--tray);padding:7px;border-radius:8px;justify-content:center;width:max-content;margin:auto}
 .c{background:var(--cell);border-radius:3px;display:grid;place-items:center;font-weight:700;font-size:calc(var(--s)*.62);user-select:none}
 .t{background:var(--wood);color:#2b1c0b;box-shadow:inset 0 -4px 0 var(--edge)}
 .mini{width:30px;height:32px;font-size:1.2rem}
@@ -26,6 +26,17 @@ h1{margin:0;font-size:1.6rem}
 #controls button:disabled{opacity:.4;cursor:default}
 #mid{min-height:58px;font-size:1.5rem}
 .fresh{background:#fff200;outline:3px solid #ff3d00;outline-offset:-3px}
+#msg a{color:inherit;text-decoration:underline;cursor:pointer}
+#def,#help{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009}
+#def[hidden],#help[hidden]{display:none}
+#def>div,#help>div{background:var(--bg);color:var(--ink);border-radius:10px;padding:16px;width:min(420px,100%);max-height:80vh;overflow:auto}
+#def h2,#help h2{margin:0 0 8px}
+#deftext{margin-bottom:18px}
+#def p,#help p{margin:6px 0}
+.pic{--s:38px;display:flex;justify-content:center;align-items:center;gap:10px;margin:12px 0;font-size:1.6rem;font-weight:700}
+.pg{display:grid;grid-auto-rows:var(--s);gap:2px;padding:6px;border-radius:8px;background:var(--tray)}
+#helpnav{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+#helpnav button:disabled{visibility:hidden}
 #msg{min-height:1.4em;text-align:center;font-weight:700}
 #overlay{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px;text-align:center;background:#0b1a1fe6;color:#fff;border-radius:8px}
 button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;border-radius:6px;background:var(--wood);color:#2b1c0b;box-shadow:0 3px 0 var(--edge);cursor:pointer;touch-action:manipulation}
@@ -35,29 +46,53 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v13</small></h1><div><button id="new">New game</button></div></header>
-  <div id="info"><span>Score <b id="score">0</b></span><span>Best <b id="high">0</b></span></div>
+  <header><h1>Lettris <small style="font-size:.8rem">v34</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
+  <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
   <div id="msg" aria-live="polite"></div>
   <div id="controls"><button data-a="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(0deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button><button id="mid" data-a="drop" aria-label="Drop"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(-90deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button><button data-a="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(180deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button></div>
 </main>
+<div id="help" hidden><div role="dialog" aria-modal="true" aria-labelledby="helptitle">
+  <h2 id="helptitle">How to play</h2>
+  <div id="helpbody" aria-live="polite"></div>
+  <div id="helpnav"><button id="helpback">Back</button><span id="helpstep"></span><button id="helpnext">Next</button></div>
+</div></div>
+<div id="def" hidden><div role="dialog" aria-modal="true" aria-labelledby="defword">
+  <h2 id="defword"></h2><div id="deftext"></div>
+  <button id="defclose">Close</button>
+</div></div>
 <script>
 "use strict";
 const W=8,H=12,NEXT=5,SAVE="letterfall-state",BEST="letterfall-high";
-const FILES={seed:"simple_words_10.txt",full:"CSW24.txt"};
+const FILES={seed:"simple_words_10.txt",full:"CSW24_with_defs.csv"};
 const VAL={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,QU:11,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
 const ALPHA=Object.keys(VAL),VOWELS="AEIOU";
 const $=id=>document.getElementById(id);
 let dict,seeds,seedSet,S,busy=false,sel=null,gen=0,high=0;
 try{high=+localStorage.getItem(BEST)||0}catch(e){}
 
+/* difficulty: a new level every 30 drops */
+const level=()=>1+Math.floor(S.landed/30);
+const helpChance=()=>Math.max(.05,.30-.04*(level()-1));           // 30% falling to 5%
+const mixSize=()=>Math.min(6,3+Math.floor((level()-1)/2));        // seed words per mix: 3 up to 6
+const preview=()=>level()>=11?1:Math.max(2,NEXT-Math.floor((level()-1)/3)); // next letters: 5 down to 2, then 1 from level 11
+const width=()=>S.board[0].length;
 const rand=a=>a[Math.random()*a.length|0];
 const label=l=>l==="QU"?"Qu":l;
 
 /* ---------- word lists ---------- */
 function parse(text){
   return text.split(/\r?\n/).map(l=>l.trim().split(/[\s,]+/)[0].toUpperCase()).filter(w=>/^[A-Z]{3,16}$/.test(w));
+}
+const meanings=new Map();
+/* lines look like "WORD","definition", with any quote inside a field doubled */
+function parseDefs(text){
+  for(const line of text.split(/\r?\n/)){
+    const m=line.trim().match(/^"([A-Za-z]{3,16})","(.*)"$/);
+    if(m)meanings.set(m[1].toUpperCase(),m[2].replace(/""/g,'"'));
+  }
+  return [...meanings.keys()];
 }
 function loadWordList(fileName){
   return fetch(fileName).then(r=>{
@@ -68,12 +103,12 @@ function loadWordList(fileName){
 function load(){
   show("Loading word lists…");
   Promise.all([loadWordList(FILES.seed),loadWordList(FILES.full)]).then(([seedText,fullText])=>{
-    const simple=parse(seedText),full=parse(fullText);
+    const simple=parse(seedText),full=parseDefs(fullText);
     if(simple.length<1000)throw new Error(`Seed word list looks empty (${simple.length} words)`);
     if(full.length<1000)throw new Error(`Validation word list looks empty (${full.length} words)`);
     dict=new Set(full);
     // Seeds must be valid words; a Q without U can't be built from a Qu tile
-    seeds=simple.filter(w=>w.length>=3&&w.length<=4&&dict.has(w)&&!/Q(?!U)/.test(w));
+    seeds=simple.filter(w=>w.length>=3&&w.length<=5&&dict.has(w)&&!/Q(?!U)/.test(w));
     seedSet=new Set(seeds);
     if(!seeds.length)throw new Error("No usable seed words");
     start();
@@ -83,11 +118,54 @@ function load(){
   });
 }
 
+/* definitions come straight from the word list */
+function define(word){
+  $("defword").textContent=word;
+  $("deftext").textContent=meanings.get(word)||"No definition in the word list.";
+  $("def").hidden=false;
+  $("defclose").focus();
+}
+const closeDef=()=>{$("def").hidden=true};
+$("defclose").onclick=closeDef;
+$("def").onclick=e=>{if(e.target===$("def"))closeDef()};
+$("msg").onclick=e=>{
+  const a=e.target.closest("a");
+  if(a){e.preventDefault();define(a.dataset.word)}
+};
+
+/* ---------- help ---------- */
+/* one string per row: "." is empty, a lower-case letter is drawn selected */
+function picture(...rows){
+  return `<div class="pg" style="grid-template-columns:repeat(${rows[0].length},var(--s))">`+
+    [...rows.join("")].map(c=>c==="."?'<div class="c"></div>':`<div class="c t${c===c.toLowerCase()?" sel":""}">${c.toUpperCase()}</div>`).join("")+"</div>";
+}
+const STEPS=[
+  ["Move tiles left or right and then drop the tile to make horizontal or vertical words.",
+   `<div class="pic">${picture("T..","...",".AP")}</div><p>Drop the T to make TAP. Words need at least three letters.</p>`],
+  ["After every letter, you can swap any two adjacent tiles by tapping them.",
+   `<div class="pic">${picture("esA")}<span>→</span>${picture("seA")}</div><p>You get one swap for each letter.</p>`],
+  ["You can extend a word with new words, e.g. SEAR + T becomes SEAR and ART.",
+   `<div class="pic">${picture("....T","SEAR.")}</div><div class="pic"><span>SEAR + ART</span></div><p>Highlighted words clear after your next letter lands, so you have one letter to build on them.</p>`]
+];
+let step=0;
+function showStep(n){
+  step=n;
+  $("helpbody").innerHTML=`<p>${STEPS[n][0]}</p>${STEPS[n][1]}`;
+  $("helpstep").textContent=`${n+1} of ${STEPS.length}`;
+  $("helpback").disabled=n===0;
+  $("helpnext").textContent=n===STEPS.length-1?"Done":"Next";
+}
+const closeHelp=()=>{$("help").hidden=true};
+$("helpbtn").onclick=()=>{$("helpbtn").blur();showStep(0);$("help").hidden=false;$("helpnext").focus()};
+$("helpback").onclick=()=>showStep(step-1);
+$("helpnext").onclick=()=>step===STEPS.length-1?closeHelp():showStep(step+1);
+$("help").onclick=e=>{if(e.target===$("help"))closeHelp()};
+
 /* ---------- letters ---------- */
 const tokens=w=>w.match(/QU|[A-Z]/g);
 function fromBag(){
   if(!S.bag.length){
-    for(let i=0;i<2;i++)S.bag.push(...tokens(rand(seeds)));
+    for(let i=0;i<mixSize();i++)S.bag.push(...tokens(rand(seeds)));
     S.bag.sort(()=>Math.random()-.5);
   }
   return S.bag.pop();
@@ -95,7 +173,7 @@ function fromBag(){
 /* letters that would complete a seed word somewhere on the current board */
 function helpful(){
   const found=[];
-  for(let x=0;x<W;x++){
+  for(let x=0;x<width();x++){
     let y=H-1;
     while(y>=0&&S.board[y][x])y--;
     if(y<0)continue;
@@ -107,8 +185,17 @@ function helpful(){
   }
   return found.length?rand(found):null;
 }
+/* "value": random letters, each weighted by 1 / tile value.
+   "seed": the earlier method (seed words plus helpful letters). Change this to revert. */
+const LETTER_MODE="value";
+const WEIGHT_TOTAL=ALPHA.reduce((n,l)=>n+1/VAL[l],0);
+function byValue(){
+  let r=Math.random()*WEIGHT_TOTAL;
+  for(const l of ALPHA)if((r-=1/VAL[l])<0)return l;
+  return "E";
+}
 function makeLetter(){
-  let l=(Math.random()<.3&&helpful())||fromBag();
+  let l=LETTER_MODE==="value"?byValue():(Math.random()<helpChance()&&helpful())||fromBag();
   const recent=S.recent.slice(-4);
   const v=recent.filter(c=>VOWELS.includes(c)).length;
   if(recent.length===4&&v===0&&!VOWELS.includes(l))l=rand("AEIOU".split(""));
@@ -120,8 +207,8 @@ function makeLetter(){
 /* ---------- words ---------- */
 function lines(){
   const out=[];
-  for(let y=0;y<H;y++)out.push({d:"h",cells:[...Array(W)].map((_,x)=>S.board[y][x])});
-  for(let x=0;x<W;x++)out.push({d:"v",cells:[...Array(H)].map((_,y)=>S.board[y][x])});
+  for(let y=0;y<H;y++)out.push({d:"h",cells:[...Array(width())].map((_,x)=>S.board[y][x])});
+  for(let x=0;x<width();x++)out.push({d:"v",cells:[...Array(H)].map((_,y)=>S.board[y][x])});
   return out;
 }
 /* every word containing at least one tile whose id is in `must` */
@@ -136,7 +223,7 @@ function findWords(must,words){
         hit=hit||must.has(t.id);
         if(hit&&ids.length>=2&&words.has(text))
           {const raw=score+5*Math.max(0,text.length-4);
-          out.push({d,text,ids:ids.slice(),raw,score:raw*(d==="v"?2:1)})}
+          out.push({d,text,ids:ids.slice(),score:raw})}
       }
     }
   }
@@ -147,7 +234,7 @@ const inside=(a,b)=>a.d===b.d&&a.ids.length<b.ids.length&&a.ids.every(i=>b.ids.i
 const maximal=list=>list.filter(a=>!list.some(b=>inside(a,b)));
 function gravity(){
   const moved=new Set();
-  for(let x=0;x<W;x++){
+  for(let x=0;x<width();x++){
     let to=H-1;
     for(let y=H-1;y>=0;y--){
       const t=S.board[y][x];
@@ -161,11 +248,10 @@ function gravity(){
 async function clearWords(words,mult){
   const g=gen,ids=new Set(words.flatMap(w=>w.ids));
   const pts=words.reduce((n,w)=>n+w.score,0)*mult;
-  $("msg").textContent=words.map(w=>{
-    const f=[w.score/(w.d==="v"?2:1)];
-    if(w.d==="v")f.push(2);
+  $("msg").innerHTML=words.map(w=>{
+    const f=[w.score];
     if(mult>1)f.push(mult);
-    return label(w.text)+(words.length===1&&f.length===1?" = ":" ")+f.join(" x ")+(f.length>1?` = ${w.score*mult}`:"");
+    return `<a href="#" data-word="${w.text}">${label(w.text)}</a>`+(words.length===1&&f.length===1?" = ":" ")+f.join(" x ")+(f.length>1?` = ${w.score*mult}`:"");
   }).join(", ")+(words.length>1?` = ${pts}`:"");
   render(ids);
   await new Promise(r=>setTimeout(r,450));
@@ -177,23 +263,46 @@ async function clearWords(words,mult){
 }
 
 /* ---------- game flow ---------- */
-const openCols=()=>[...Array(W).keys()].filter(x=>!S.board[0][x]);
 function newState(){
   S={board:[...Array(H)].map(()=>Array(W).fill(null)),queue:[],bag:[],recent:[],pending:[],cur:null,score:0,landed:0,id:1,over:false};
   for(let i=0;i<NEXT;i++)S.queue.push(makeLetter());
 }
+/* the open column nearest the middle */
+const startCol=()=>{
+  const mid=Math.floor((width()-1)/2);
+  return [...Array(width()).keys()].sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)||b-a).find(x=>!S.board[0][x]);
+};
+
+/* from level 12, each level removes the rightmost empty column, waiting until there is one */
+async function removeColumn(){
+  if(level()<12||S.cutLevel===level())return;
+  let x=width()-1;
+  while(x>=0&&S.board.some(row=>row[x]))x--;
+  if(x<0)return;
+  S.board.forEach(row=>row.splice(x,1));
+  S.cutLevel=level();
+  // highlight any words that now read across the join
+  const left=new Set(),right=new Set();
+  S.board.forEach(row=>{if(row[x-1])left.add(row[x-1].id);if(row[x])right.add(row[x].id)});
+  const made=findWords(new Set([...left,...right]),dict).filter(w=>
+    w.d==="h"&&w.ids.some(i=>left.has(i))&&w.ids.some(i=>right.has(i)));
+  $("msg").append(($("msg").textContent?" · ":"")+"Column removed");
+  render(null,new Set(made.flatMap(w=>w.ids)));
+  S.pending=maximal([...S.pending,...made]);
+  if(made.length)await new Promise(r=>setTimeout(r,600));
+}
 async function spawn(){
-  if(!openCols().length&&S.pending.length){
+  if(startCol()===undefined&&S.pending.length){
     // Last chance: cash in waiting words before declaring the game over
     const moved=await clearWords(S.pending,1);
     if(!moved)return;
     S.pending=[];
     if(!await chain(moved,2))return;
   }
-  if(!openCols().length){S.over=true;S.cur=null;return}
-  sel=null;
-  S.cur={x:rand(openCols()),y:0,l:S.queue.shift()};
-  S.queue.push(makeLetter());
+  if(startCol()===undefined){S.over=true;S.cur=null;return}
+  sel=null;S.swapped=false;
+  S.cur={x:startCol(),y:0,l:S.queue.shift()};
+  while(S.queue.length<preview())S.queue.push(makeLetter());
 }
 async function chain(moved,mult){
   let words;
@@ -232,52 +341,54 @@ async function land(){
     // re-read waiting tiles, as a chain may have broken a word and left a shorter one
     S.pending=maximal(findWords(new Set(S.pending.flatMap(w=>w.ids)),dict));
   }
-  // The player may now swap two tiles, or press Next
-  busy=false;sel=null;
+  await removeColumn();
+  if(g!==gen)return;
+  await spawn();
+  if(g!==gen)return;
+  busy=false;
   save();render();
 }
 /* left or right along the top row, skipping over full columns */
 function move(dx){
   if(!aiming())return;
-  for(let x=S.cur.x+dx;x>=0&&x<W;x+=dx)
+  for(let x=S.cur.x+dx;x>=0&&x<width();x+=dx)
     if(!S.board[0][x]){S.cur.x=x;render();save();return}
 }
 function drop(){
   if(!aiming())return;
+  $("msg").textContent="";
   while(S.cur.y+1<H&&!S.board[S.cur.y+1][S.cur.x])S.cur.y++;
   land();
 }
 const ready=()=>S&&!busy&&!S.over;
 const aiming=()=>ready()&&!!S.cur;
-async function nextTile(){
-  if(!ready()||S.cur)return;
-  busy=true;sel=null;
+/* only needed for a game saved between letters by an older version */
+async function resume(){
+  busy=true;
   const g=gen;
   await spawn();
   if(g!==gen)return;
   busy=false;
   save();render();
 }
-/* swap phase: tap one tile, then a neighbour */
+/* tap a tile then a neighbour to swap (once per letter); tap an empty square to move the letter */
 async function tap(x,y){
   if(!ready())return;
-  if(S.cur){move(Math.sign(x-S.cur.x));return}
-  if(!S.board[y][x])return;
+  if(!S.board[y][x]){if(S.cur)move(Math.sign(x-S.cur.x));return}
+  if(S.swapped)return;
   if(!sel||Math.abs(sel.x-x)+Math.abs(sel.y-y)!==1){
     sel=sel&&sel.x===x&&sel.y===y?null:{x,y};
     render();return;
   }
   const a=S.board[sel.y][sel.x],b=S.board[y][x],g=gen;
   S.board[sel.y][sel.x]=b;S.board[y][x]=a;
-  busy=true;sel=null;
+  busy=true;sel=null;S.swapped=true;
   // Re-read the highlighted tiles and the two swapped ones: swaps can make or break words
   const key=w=>w.d+w.text+w.ids.join(),had=new Set(S.pending.map(key));
   S.pending=maximal(findWords(new Set([...S.pending.flatMap(w=>w.ids),a.id,b.id]),dict));
   const made=S.pending.filter(w=>!had.has(key(w)));
   render(null,new Set(made.flatMap(w=>w.ids)));
   await new Promise(r=>setTimeout(r,600));
-  if(g!==gen)return;
-  await spawn();
   if(g!==gen)return;
   busy=false;
   save();render();
@@ -290,14 +401,15 @@ function start(){
   try{S=JSON.parse(localStorage.getItem(SAVE))}catch(e){S=null}
   if(S&&S.board&&!S.over){
     S.pending=S.pending.filter(w=>w.text.length>=3);
-    while(S.queue.length<NEXT)S.queue.push(makeLetter());
+    while(S.queue.length<preview())S.queue.push(makeLetter());
     render();
+    if(!S.cur)resume();
   }else reset();
 }
 function reset(){
   gen++;busy=false;sel=null;
   newState();
-  S.cur={x:rand(openCols()),y:0,l:S.queue.shift()};S.queue.push(makeLetter());
+  S.cur={x:startCol(),y:0,l:S.queue.shift()};while(S.queue.length<preview())S.queue.push(makeLetter());
   $("msg").textContent="";
   save();render();
 }
@@ -312,16 +424,24 @@ function show(text,btn,fn){
     b.textContent=btn;b.onclick=fn;o.append(b);
   }
 }
-const cells=[...Array(W*H)].map((_,i)=>{
-  const d=document.createElement("div");
-  d.onclick=()=>tap(i%W,i/W|0);
-  $("board").append(d);
-  return d;
-});
+let cells=[],columns=0;
+function buildGrid(){
+  columns=width();
+  const board=$("board");
+  board.textContent="";
+  board.style.gridTemplateColumns=`repeat(${columns},var(--s))`;
+  cells=[...Array(columns*H)].map((_,i)=>{
+    const d=document.createElement("div");
+    d.onclick=()=>tap(i%columns,i/columns|0);
+    board.append(d);
+    return d;
+  });
+}
 function render(gone,fresh){
   const waiting=new Set(S.pending.flatMap(w=>w.ids));
+  if(columns!==width())buildGrid();
   cells.forEach((el,i)=>{
-    const x=i%W,y=i/W|0,c=S.cur;
+    const x=i%columns,y=i/columns|0,c=S.cur;
     const t=c&&c.x===x&&c.y===y?c:S.board[y][x];
     el.className="c"+(t?" t":"")+(t&&waiting.has(t.id)?" pending":"")+(t&&gone&&gone.has(t.id)?" gone":"")+(t&&fresh&&fresh.has(t.id)?" fresh":"")+(sel&&sel.x===x&&sel.y===y?" sel":"");
     el.textContent=t?label(t.l):"";
@@ -329,18 +449,18 @@ function render(gone,fresh){
   $("next").innerHTML="Next "+S.queue.map(l=>`<div class="c t mini">${label(l)}</div>`).join("");
   $("score").textContent=S.score;
   $("high").textContent=high;
-  const swapping=!S.cur&&!S.over;
-  $("mid").innerHTML=swapping?"Next":dropIcon;
-  $("mid").setAttribute("aria-label",swapping?"Next":"Drop");
+  $("level").textContent=level();
   document.querySelectorAll('[data-a="left"],[data-a="right"]').forEach(b=>b.disabled=!S.cur);
   if(S.over)show(`Game over. You scored ${S.score}.`,"Play again",reset);
   else $("overlay").style.display="none";
 }
 
-const dropIcon=$("mid").innerHTML;
-const actions={left:()=>move(-1),right:()=>move(1),drop:()=>S&&S.cur?drop():nextTile()};
+const actions={left:()=>move(-1),right:()=>move(1),drop};
 document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{actions[b.dataset.a]();b.blur()});
 document.addEventListener("keydown",e=>{
+  if(!$("help").hidden){if(e.key==="Escape")closeHelp();return}
+  if(!$("def").hidden){if(e.key==="Escape")closeDef();return}
+  if(e.target.closest&&e.target.closest("a"))return;
   const a={ArrowLeft:"left",ArrowRight:"right",ArrowDown:"drop"," ":"drop"}[e.key];
   if(a){e.preventDefault();if(!e.repeat)actions[a]()}
 });
