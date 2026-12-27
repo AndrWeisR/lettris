@@ -10,7 +10,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#101b1f;--ink:#e4ece9;--tray:#1d333a;--cell:#264049;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zilla Slab",Georgia,serif;display:flex;justify-content:center;padding:8px}
-main{--s:min(calc((100vw - 40px)/8),calc((100vh - 250px)/12),52px);width:calc(var(--s)*8 + 28px);min-width:280px}
+main{--s:min(calc((100vw - 40px)/8),calc((100dvh - 270px)/12),52px);width:calc(var(--s)*8 + 28px);min-width:280px}
 header,#info,#next,#controls{display:flex;justify-content:space-between;align-items:center;gap:6px}
 h1{margin:0;font-size:1.6rem}
 #info{margin:4px 0;font-size:1.05rem}
@@ -24,7 +24,6 @@ h1{margin:0;font-size:1.6rem}
 .gone{background:var(--hot)}
 .sel{background:#8fd3ff;outline:3px solid #0568a8;outline-offset:-3px}
 #controls button:disabled{opacity:.4;cursor:default}
-#mid{min-height:58px;font-size:1.5rem}
 .fresh{background:#fff200;outline:3px solid #ff3d00;outline-offset:-3px}
 #msg a{color:inherit;text-decoration:underline;cursor:pointer}
 #def,#help{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:#0009}
@@ -37,16 +36,16 @@ h1{margin:0;font-size:1.6rem}
 .pg{display:grid;grid-auto-rows:var(--s);gap:2px;padding:6px;border-radius:8px;background:var(--tray)}
 #helpnav{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
 #helpnav button:disabled{visibility:hidden}
-#msg{min-height:1.4em;text-align:center;font-weight:700}
+#msg{height:2.6em;line-height:1.3;overflow:auto;text-align:center;font-weight:700}
 #overlay{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px;text-align:center;background:#0b1a1fe6;color:#fff;border-radius:8px}
 button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;border-radius:6px;background:var(--wood);color:#2b1c0b;box-shadow:0 3px 0 var(--edge);cursor:pointer;touch-action:manipulation}
-#controls button{flex:1;padding:10px 0}
-#controls svg{display:block;margin:auto;width:38px;height:38px;fill:currentColor}
+#controls button{flex:1;padding:7px 0}
+#controls svg{display:block;margin:auto;width:34px;height:34px;fill:currentColor}
 </style>
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v34</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
+  <header><h1>Lettris <small style="font-size:.8rem">v36</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
@@ -132,6 +131,20 @@ $("msg").onclick=e=>{
   const a=e.target.closest("a");
   if(a){e.preventDefault();define(a.dataset.word)}
 };
+
+/* ---------- fit to screen ---------- */
+/* measure everything except the grid rows, then share out the remaining height */
+function fit(){
+  const main=document.querySelector&&document.querySelector("main");
+  if(!main||!cells.length||!cells[0].offsetHeight)return;
+  const view=window.visualViewport?window.visualViewport.height*window.visualViewport.scale:window.innerHeight;
+  const other=main.offsetHeight-H*cells[0].offsetHeight;
+  const byHeight=(view-20-other)/H,byWidth=(document.documentElement.clientWidth-46)/W;
+  const size=Math.max(18,Math.floor(Math.min(byHeight,byWidth,52)))+"px";
+  if(main.style.getPropertyValue("--s")!==size)main.style.setProperty("--s",size);
+}
+addEventListener("resize",fit);
+if(document.fonts)document.fonts.ready.then(fit);
 
 /* ---------- help ---------- */
 /* one string per row: "." is empty, a lower-case letter is drawn selected */
@@ -453,6 +466,7 @@ function render(gone,fresh){
   document.querySelectorAll('[data-a="left"],[data-a="right"]').forEach(b=>b.disabled=!S.cur);
   if(S.over)show(`Game over. You scored ${S.score}.`,"Play again",reset);
   else $("overlay").style.display="none";
+  fit();
 }
 
 const actions={left:()=>move(-1),right:()=>move(1),drop};
