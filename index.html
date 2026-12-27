@@ -45,7 +45,7 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v39</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
+  <header><h1>Lettris <small style="font-size:.8rem">v40</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
@@ -103,6 +103,21 @@ function load(){
     show("Could not load the word list. "+(e.message||e));
   });
 }
+
+/* definitions come straight from the word list */
+function define(word){
+  $("defword").textContent=word;
+  $("deftext").textContent=meanings.get(word)||"No definition in the word list.";
+  $("def").hidden=false;
+  $("defclose").focus();
+}
+const closeDef=()=>{$("def").hidden=true};
+$("defclose").onclick=closeDef;
+$("def").onclick=e=>{if(e.target===$("def"))closeDef()};
+$("msg").onclick=e=>{
+  const a=e.target.closest("a");
+  if(a){e.preventDefault();define(a.dataset.word)}
+};
 
 /* ---------- fit to screen ---------- */
 /* measure everything except the grid rows, then share out the remaining height */
