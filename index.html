@@ -45,8 +45,8 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v40</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
-  <div id="info"><span>Score <b id="score">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
+  <header><h1>Lettris <small style="font-size:.8rem">v42</small></h1><div><button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
+  <div id="info"><span>Score <b id="score">0</b></span><span>Swaps <b id="swaps">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
   <div id="msg" aria-live="polite"></div>
@@ -142,8 +142,8 @@ function picture(...rows){
 const STEPS=[
   ["Move tiles left or right and then drop the tile to make horizontal or vertical words.",
    `<div class="pic">${picture("T..","...",".AP")}</div><p>Drop the T to make TAP. Words need at least three letters.</p>`],
-  ["After every letter, you can swap any two adjacent tiles by tapping them.",
-   `<div class="pic">${picture("esA")}<span>→</span>${picture("seA")}</div><p>You get one swap for each letter.</p>`],
+  ["Swap any two adjacent tiles by tapping them.",
+   `<div class="pic">${picture("esA")}<span>→</span>${picture("seA")}</div><p>You start with no swaps and earn two for each word of five or more letters. Use one at most before each drop.</p>`],
   ["You can extend a word with new words, e.g. SEAR + T becomes SEAR and ART.",
    `<div class="pic">${picture("....T","SEAR.")}</div><div class="pic"><span>SEAR + ART</span></div><p>Highlighted words clear after your next letter lands, so you have one letter to build on them.</p>`]
 ];
@@ -220,12 +220,14 @@ function gravity(){
   }
   return moved;
 }
+const CHAIN_BONUS=false; // true scores chain reaction words x2, x3 and so on
 let turn={parts:[],total:0}; // everything scored since the last drop
 async function clearWords(words,mult){
   const g=gen,ids=new Set(words.flatMap(w=>w.ids));
   // a word that was already waiting (held) is never multiplied
-  const times=w=>w.held?1:mult,pts=words.reduce((n,w)=>n+w.score*times(w),0);
+  const times=w=>CHAIN_BONUS&&!w.held?mult:1,pts=words.reduce((n,w)=>n+w.score*times(w),0);
   turn.total+=pts;
+  S.swaps=(S.swaps||0)+2*words.filter(w=>w.text.length>=5).length; // long words earn swaps
   turn.parts.push(...words.map(w=>({w,m:times(w)})));
   $("msg").innerHTML=turn.parts.map(({w,m})=>{
     const sum=m>1?`${w.score} x ${m} = ${w.score*m}`:`${w.score}`;
@@ -242,7 +244,7 @@ async function clearWords(words,mult){
 
 /* ---------- game flow ---------- */
 function newState(){
-  S={board:[...Array(H)].map(()=>Array(W).fill(null)),queue:[],recent:[],pending:[],cur:null,score:0,landed:0,id:1,over:false};
+  S={board:[...Array(H)].map(()=>Array(W).fill(null)),queue:[],recent:[],pending:[],cur:null,score:0,swaps:0,landed:0,id:1,over:false};
   for(let i=0;i<NEXT;i++)S.queue.push(makeLetter());
 }
 /* the open column nearest the middle */
@@ -370,14 +372,14 @@ async function resume(){
 async function tap(x,y){
   if(!ready())return;
   if(!S.board[y][x]){if(S.cur)move(Math.sign(x-S.cur.x));return}
-  if(S.swapped)return;
+  if(S.swapped||!(S.swaps>0))return;
   if(!sel||Math.abs(sel.x-x)+Math.abs(sel.y-y)!==1){
     sel=sel&&sel.x===x&&sel.y===y?null:{x,y};
     render();return;
   }
   const a=S.board[sel.y][sel.x],b=S.board[y][x],g=gen;
   S.board[sel.y][sel.x]=b;S.board[y][x]=a;
-  busy=true;sel=null;S.swapped=true;
+  busy=true;sel=null;S.swapped=true;S.swaps--;
   // Re-read the highlighted tiles and the two swapped ones: swaps can make or break words
   const key=w=>w.d+w.text+w.ids.join(),had=new Set(S.pending.map(key));
   S.pending=maximal(findWords(new Set([...S.pending.flatMap(w=>w.ids),a.id,b.id]),dict));
@@ -444,6 +446,7 @@ function render(gone,fresh){
   $("next").innerHTML="Next "+S.queue.map(l=>`<div class="c t mini">${label(l)}</div>`).join("");
   $("score").textContent=S.score;
   $("high").textContent=high;
+  $("swaps").textContent=S.swaps||0;
   $("level").textContent=level();
   document.querySelectorAll('[data-a="left"],[data-a="right"]').forEach(b=>b.disabled=!S.cur);
   if(S.over)show(`Game over. You scored ${S.score}.`,"Play again",reset);
