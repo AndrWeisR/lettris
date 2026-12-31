@@ -51,7 +51,7 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v44</small></h1><div><button id="setbtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button> <button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
+  <header><h1>Lettris <small style="font-size:.8rem">v45</small></h1><div><button id="setbtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button> <button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span id="swapbox">Swaps <b id="swaps">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
@@ -66,7 +66,7 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 <div id="settings" hidden><div role="dialog" aria-modal="true" aria-labelledby="settitle">
   <h2 id="settitle">Swaps</h2>
   <button data-mode="simple">Simple<small>Unlimited swaps</small></button>
-  <button data-mode="expert">Expert<small>Earn two swaps for each word of five or more letters</small></button>
+  <button data-mode="expert">Expert<small>Earn one swap for each word of five or more letters</small></button>
   <p>Each mode keeps its own game and best score.</p>
   <button id="setdone">Done</button>
 </div></div>
@@ -181,7 +181,7 @@ const STEPS=[
   ["Move tiles left or right and then drop the tile to make horizontal or vertical words.",
    `<div class="pic">${picture("T..","...",".AP")}</div><p>Drop the T to make TAP. Words need at least three letters.</p>`],
   ["Swap any two adjacent tiles by tapping them.",
-   `<div class="pic">${picture("esA")}<span>→</span>${picture("seA")}</div><p>You can swap once before each drop. Simple mode has unlimited swaps. In Expert mode you earn two for each word of five or more letters.</p>`],
+   `<div class="pic">${picture("esA")}<span>→</span>${picture("seA")}</div><p>You can swap once before each drop. Simple mode has unlimited swaps. In Expert mode you earn one swap for each word of five or more letters.</p>`],
   ["You can extend a word with new words, e.g. SEAR + T becomes SEAR and ART.",
    `<div class="pic">${picture("....T","SEAR.")}</div><div class="pic"><span>SEAR + ART</span></div><p>Highlighted words clear after your next letter lands, so you have one letter to build on them.</p>`]
 ];
@@ -265,7 +265,7 @@ async function clearWords(words,mult){
   // a word that was already waiting (held) is never multiplied
   const times=w=>CHAIN_BONUS&&!w.held?mult:1,pts=words.reduce((n,w)=>n+w.score*times(w),0);
   turn.total+=pts;
-  S.swaps=(S.swaps||0)+2*words.filter(w=>w.text.length>=5).length; // long words earn swaps
+  S.swaps=(S.swaps||0)+words.filter(w=>w.text.length>=5).length; // long words earn swaps
   turn.parts.push(...words.map(w=>({w,m:times(w)})));
   $("msg").innerHTML=turn.parts.map(({w,m})=>{
     const sum=m>1?`${w.score} x ${m} = ${w.score*m}`:`${w.score}`;
