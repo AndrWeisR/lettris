@@ -22,10 +22,11 @@ header button{padding:6px 8px;font-size:1rem}
 .c{background:var(--cell);border-radius:3px;display:grid;place-items:center;font-weight:700;font-size:calc(var(--s)*.62);user-select:none}
 .lane{background:#47707c}
 #note{text-align:center;font-weight:700;font-size:1.15rem}
-#picker{position:fixed;top:0;left:0;border-radius:0 0 8px 8px;z-index:4;padding:8px;background:var(--tray);color:#fff;text-align:center;box-shadow:0 3px 10px #0008}
+#bottom{position:relative}
+#picker{position:absolute;inset:0 0 -5px;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:4px 8px;border-radius:8px;background:var(--tray);color:#fff;text-align:center}
 #picker[hidden]{display:none}
-#letters{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px}
-#letters button{flex:0 0 48px;height:48px;font-size:1.4rem;padding:0}
+#letters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#letters button{flex:0 0 44px;height:40px;margin-bottom:3px;font-size:1.3rem;padding:0}
 #controls button:disabled{opacity:.4}
 .t{background:var(--wood);color:#2b1c0b;box-shadow:inset 0 -4px 0 var(--edge)}
 .mini{width:30px;height:32px;font-size:1.2rem}
@@ -61,19 +62,21 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v47</small></h1><div><button id="setbtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button> <button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
+  <header><h1>Lettris <small style="font-size:.8rem">v49</small></h1><div><button id="setbtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button> <button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span id="swapbox">Swaps <b id="swaps">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
+  <div id="bottom">
+  <div id="picker" hidden><div>Choose a letter (scroll for more)</div><div id="letters"></div></div>
   <div id="foot"><div id="note" aria-live="polite"></div><div id="msg" aria-live="polite"></div></div>
   <div id="controls"><button data-a="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(0deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button><button id="mid" data-a="drop" aria-label="Drop"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(-90deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button><button data-a="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(180deg)"><path d="M2 12 12 2v6h10v8H12v6z"/></svg></button></div>
+  </div>
 </main>
 <div id="help" hidden><div role="dialog" aria-modal="true" aria-labelledby="helptitle">
   <h2 id="helptitle">How to play</h2>
   <div id="helpbody" aria-live="polite"></div>
   <div id="helpnav"><button id="helpback">Back</button><span id="helpstep"></span><button id="helpnext">Next</button></div>
 </div></div>
-<div id="picker" hidden><div>Choose a letter (scroll for more)</div><div id="letters"></div></div>
 <div id="settings" hidden><div role="dialog" aria-modal="true" aria-labelledby="settitle">
   <h2 id="settitle">Swaps</h2>
   <button data-mode="simple">Simple<small>Unlimited swaps</small></button>
@@ -164,13 +167,6 @@ addEventListener("resize",fit);
 if(document.fonts)document.fonts.ready.then(fit);
 
 /* ---------- blank tile ---------- */
-function placePicker(){
-  if($("picker").hidden)return;
-  const grid=$("board").getBoundingClientRect();
-  $("picker").style.left=grid.left+"px";
-  $("picker").style.width=grid.width+"px";
-}
-addEventListener("resize",placePicker);
 for(const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"){
   const b=document.createElement("button");
   b.textContent=ch==="Q"?"Qu":ch;
@@ -567,7 +563,6 @@ function render(gone,fresh,boom){
   $("mid").disabled=!!c&&c.l==="BLANK";
   const choosing=!!c&&c.l==="BLANK"&&!busy&&!S.over;
   if($("picker").hidden===choosing){$("picker").hidden=!choosing;$("letters").scrollLeft=0}
-  if(choosing)requestAnimationFrame(placePicker); // after the grid has been sized
   if(S.over)show(`Game over. You scored ${S.score}.`,"Play again",reset);
   else $("overlay").style.display="none";
   fit();
