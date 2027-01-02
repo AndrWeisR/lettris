@@ -17,15 +17,16 @@ header>div{white-space:nowrap}
 header button{padding:6px 8px;font-size:1rem}
 #info{margin:4px 0;font-size:1.05rem}
 #next{justify-content:flex-start;height:34px}
-#wrap{position:relative;margin:6px 0}
-#board{display:grid;grid-auto-rows:var(--s);gap:2px;background:var(--tray);padding:7px;border-radius:8px;justify-content:center;width:max-content;margin:auto}
+#wrap{position:relative;margin:6px 0;height:calc(var(--s)*12 + 36px);display:flex;flex-direction:column;justify-content:flex-end}
+#board{display:grid;grid-auto-rows:var(--s);gap:2px;background:var(--tray);padding:7px;border-radius:8px;justify-content:center;width:max-content;margin:auto auto 0}
 .c{background:var(--cell);border-radius:3px;display:grid;place-items:center;font-weight:700;font-size:calc(var(--s)*.62);user-select:none}
 .lane{background:#47707c}
 #note{text-align:center;font-weight:700;font-size:1.15rem}
 #bottom{position:relative}
 #picker{position:absolute;inset:0 0 -5px;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:4px 8px;border-radius:8px;background:var(--tray);color:#fff;text-align:center}
 #picker[hidden]{display:none}
-#letters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#letters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;cursor:grab;user-select:none}
+#letters button{cursor:inherit}
 #letters button{flex:0 0 44px;height:40px;margin-bottom:3px;font-size:1.3rem;padding:0}
 #controls button:disabled{opacity:.4}
 .t{background:var(--wood);color:#2b1c0b;box-shadow:inset 0 -4px 0 var(--edge)}
@@ -62,7 +63,7 @@ button{font:700 1.1rem "Zilla Slab",Georgia,serif;padding:8px 14px;border:0;bord
 </head>
 <body>
 <main>
-  <header><h1>Lettris <small style="font-size:.8rem">v49</small></h1><div><button id="setbtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button> <button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
+  <header><h1>Lettris <small style="font-size:.8rem">v51</small></h1><div><button id="setbtn" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button> <button id="helpbtn" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><circle cx="12" cy="12" r="10.5"/><path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1"/><path d="M12 17.6v.1"/></svg></button> <button id="new">New game</button></div></header>
   <div id="info"><span>Score <b id="score">0</b></span><span id="swapbox">Swaps <b id="swaps">0</b></span><span>Level <b id="level">1</b></span><span>Best <b id="high">0</b></span></div>
   <div id="next"></div>
   <div id="wrap"><div id="board"></div><div id="overlay"></div></div>
@@ -107,7 +108,8 @@ loadBest();
 /* difficulty: a new level every 30 drops */
 const level=()=>1+Math.floor(S.landed/30);
 const preview=()=>level()>=11?1:Math.max(2,NEXT-Math.floor((level()-1)/3)); // next letters: 5 down to 2, then 1 from level 11
-const width=()=>S.board[0].length;
+const width=()=>S.board[0]?S.board[0].length:W;
+const height=()=>S.board.length;
 const rand=a=>a[Math.random()*a.length|0];
 const label=l=>l==="QU"?"Qu":l;
 
@@ -177,6 +179,25 @@ for(const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"){
   };
   $("letters").append(b);
 }
+
+/* mouse users drag the strip sideways; touch screens already scroll it */
+let drag=null,dragged=false;
+$("letters").onpointerdown=e=>{
+  dragged=false;
+  if(e.pointerType==="mouse"&&e.button===0)drag={x:e.clientX,left:$("letters").scrollLeft};
+};
+addEventListener("pointermove",e=>{
+  if(!drag)return;
+  if(!(e.buttons&1)){drag=null;return} // the button was released outside the window
+  const dx=e.clientX-drag.x;
+  if(Math.abs(dx)>5)dragged=true;
+  $("letters").scrollLeft=drag.left-dx;
+});
+addEventListener("pointerup",()=>drag=null);
+// letting go after a drag mustn't choose the letter under the mouse
+$("letters").addEventListener&&$("letters").addEventListener("click",e=>{
+  if(dragged){e.stopPropagation();dragged=false}
+},true);
 
 /* ---------- settings ---------- */
 const modeButtons=()=>document.querySelectorAll("[data-mode]");
@@ -257,8 +278,8 @@ function plainLetter(){
 /* ---------- words ---------- */
 function lines(){
   const out=[];
-  for(let y=0;y<H;y++)out.push({d:"h",cells:[...Array(width())].map((_,x)=>S.board[y][x])});
-  for(let x=0;x<width();x++)out.push({d:"v",cells:[...Array(H)].map((_,y)=>S.board[y][x])});
+  for(let y=0;y<height();y++)out.push({d:"h",cells:[...Array(width())].map((_,x)=>S.board[y][x])});
+  for(let x=0;x<width();x++)out.push({d:"v",cells:[...Array(height())].map((_,y)=>S.board[y][x])});
   return out;
 }
 /* every word containing at least one tile whose id is in `must` */
@@ -285,8 +306,8 @@ const maximal=list=>list.filter(a=>!list.some(b=>inside(a,b)));
 function gravity(){
   const moved=new Set();
   for(let x=0;x<width();x++){
-    let to=H-1;
-    for(let y=H-1;y>=0;y--){
+    let to=height()-1;
+    for(let y=height()-1;y>=0;y--){
       const t=S.board[y][x];
       if(!t)continue;
       if(to!==y){S.board[to][x]=t;S.board[y][x]=null;moved.add(t.id)}
@@ -325,26 +346,19 @@ function newState(){
 /* the open column nearest the middle */
 const startCol=()=>{
   const mid=Math.floor((width()-1)/2);
-  return [...Array(width()).keys()].sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)||b-a).find(x=>!S.board[0][x]);
+  return [...Array(width()).keys()].sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)||b-a).find(x=>height()&&!S.board[0][x]);
 };
 
-/* from level 12, each level removes the rightmost empty column, waiting until there is one */
-async function removeColumn(){
-  if(level()<12||S.cutLevel===level())return;
-  let x=width()-1;
-  while(x>=0&&S.board.some(row=>row[x]))x--;
-  if(x<0)return;
-  S.board.forEach(row=>row.splice(x,1));
+/* from level 12, each level removes the top row, waiting until it is empty */
+async function removeRow(){
+  if(level()<12||S.cutLevel===level()||!height()||S.board[0].some(t=>t))return;
+  const g=gen;
+  $("msg").append(($("msg").textContent?" · ":"")+"Row removed");
+  render(null,null,new Set(S.board[0].map((_,x)=>x+",0")));
+  await new Promise(r=>setTimeout(r,600));
+  if(g!==gen)return;
+  S.board.shift();
   S.cutLevel=level();
-  // highlight any words that now read across the join
-  const left=new Set(),right=new Set();
-  S.board.forEach(row=>{if(row[x-1])left.add(row[x-1].id);if(row[x])right.add(row[x].id)});
-  const made=findWords(new Set([...left,...right]),dict).filter(w=>
-    w.d==="h"&&w.ids.some(i=>left.has(i))&&w.ids.some(i=>right.has(i)));
-  $("msg").append(($("msg").textContent?" · ":"")+"Column removed");
-  render(null,new Set(made.flatMap(w=>w.ids)));
-  S.pending=maximal([...S.pending,...made]);
-  if(made.length)await new Promise(r=>setTimeout(r,600));
 }
 async function spawn(){
   if(startCol()===undefined&&S.pending.length){
@@ -399,7 +413,7 @@ async function explode(){
   await endTurn(g);
 }
 async function endTurn(g){
-  await removeColumn();
+  await removeRow();
   if(g!==gen)return;
   await spawn();
   if(g!==gen)return;
@@ -411,7 +425,7 @@ async function land(){
   busy=true;
   const g=gen,id=S.id++,green=S.cur.l[0]==="*",l=S.cur.l.replace("*","");
   let {x,y}=S.cur;
-  const replacing=green&&y+1<H&&!!S.board[y+1][x]; // a green tile takes the place of the one below
+  const replacing=green&&y+1<height()&&!!S.board[y+1][x]; // a green tile takes the place of the one below
   if(replacing)y++;
   S.board[y][x]={id,l};
   S.cur=null;S.landed++;
@@ -454,7 +468,7 @@ async function drop(){
   $("msg").textContent="";turn={parts:[],total:0};
   busy=true;sel=null;
   const g=gen;
-  while(S.cur.y+1<H&&!S.board[S.cur.y+1][S.cur.x]){
+  while(S.cur.y+1<height()&&!S.board[S.cur.y+1][S.cur.x]){
     S.cur.y++;
     render();
     await new Promise(r=>setTimeout(r,FALL_MS));
@@ -526,13 +540,13 @@ function show(text,btn,fn){
     b.textContent=btn;b.onclick=fn;o.append(b);
   }
 }
-let cells=[],columns=0;
+let cells=[],columns=0,rows=0;
 function buildGrid(){
-  columns=width();
+  columns=width();rows=height();
   const board=$("board");
   board.textContent="";
   board.style.gridTemplateColumns=`repeat(${columns},var(--s))`;
-  cells=[...Array(columns*H)].map((_,i)=>{
+  cells=[...Array(columns*rows)].map((_,i)=>{
     const d=document.createElement("div");
     d.onclick=()=>tap(i%columns,i/columns|0);
     board.append(d);
@@ -541,7 +555,7 @@ function buildGrid(){
 }
 function render(gone,fresh,boom){
   const waiting=new Set(S.pending.flatMap(w=>w.ids));
-  if(columns!==width())buildGrid();
+  if(columns!==width()||rows!==height())buildGrid();
   cells.forEach((el,i)=>{
     const x=i%columns,y=i/columns|0,c=S.cur;
     const t=c&&c.x===x&&c.y===y?c:S.board[y][x];
